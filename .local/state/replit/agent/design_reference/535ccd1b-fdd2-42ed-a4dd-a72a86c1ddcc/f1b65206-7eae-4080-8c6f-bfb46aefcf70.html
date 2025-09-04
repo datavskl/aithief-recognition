@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Thief Face Recognition & Alert System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+    tailwind.config = {
+        darkMode: 'class',
+        theme: {
+            extend: {
+                fontFamily: {
+                    'inter': ['Inter', 'sans-serif'],
+                },
+                colors: {
+                    'alert-red': '#EF4444',
+                    'alert-amber': '#F59E0B',
+                    'status-green': '#10B981',
+                    'primary-blue': '#3B82F6',
+                    'dark-bg': '#0F172A',
+                    'dark-secondary': '#1E293B',
+                }
+            }
+        }
+    };
+    </script>
+</head>
+<body class="font-inter bg-gray-50 dark:bg-dark-bg text-gray-900 dark:text-gray-100 min-h-screen">
+    <!-- Navigation Sidebar -->
+    <!-- @COMPONENT: Sidebar [navigation, role-based menu items] -->
+    <div class="fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-dark-secondary shadow-lg transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out" id="sidebar">
+        <div class="flex items-center justify-center h-16 bg-primary-blue text-white">
+            <i class="fas fa-shield-alt mr-2 text-xl"></i>
+            <h1 class="text-lg font-semibold" data-bind="app.name">AI Security</h1>
+        </div>
+        
+        <!-- User Info -->
+        <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+            <div class="flex items-center">
+                <div class="w-10 h-10 bg-primary-blue rounded-full flex items-center justify-center text-white font-semibold">
+                    <span data-bind="user.initials">JD</span>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm font-medium" data-bind="user.name">John Doe</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400" data-bind="user.role">Admin</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="mt-4">
+            <a href="#dashboard" class="flex items-center px-4 py-3 text-gray-700 dark:text-gray-200 bg-blue-50 dark:bg-blue-900/20 border-r-2 border-primary-blue">
+                <i class="fas fa-tachometer-alt mr-3"></i>
+                <span data-i18n="nav.dashboard">Dashboard</span>
+            </a>
+            <a href="#gallery" class="flex items-center px-4 py-3 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
+                <i class="fas fa-users mr-3"></i>
+                <span data-i18n="nav.faceGallery">Face Gallery</span>
+            </a>
+            <a href="#logs" class="flex items-center px-4 py-3 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
+                <i class="fas fa-clipboard-list mr-3"></i>
+                <span data-i18n="nav.recognitionLogs">Recognition Logs</span>
+            </a>
+            <a href="#cameras" class="flex items-center px-4 py-3 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
+                <i class="fas fa-video mr-3"></i>
+                <span data-i18n="nav.cameras">Cameras</span>
+            </a>
+            <a href="#settings" class="flex items-center px-4 py-3 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700">
+                <i class="fas fa-cog mr-3"></i>
+                <span data-i18n="nav.settings">Settings</span>
+            </a>
+        </nav>
+
+        <!-- Logout -->
+        <div class="absolute bottom-4 left-4 right-4">
+            <button class="w-full flex items-center justify-center px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
+                <i class="fas fa-sign-out-alt mr-2"></i>
+                <span data-i18n="nav.logout">Logout</span>
+            </button>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: Sidebar -->
+
+    <!-- Main Content -->
+    <div class="lg:ml-64">
+        <!-- Top Header -->
+        <!-- @COMPONENT: TopHeader [alerts, theme toggle, language selector] -->
+        <header class="bg-white dark:bg-dark-secondary shadow-sm border-b border-gray-200 dark:border-gray-700">
+            <div class="flex items-center justify-between px-6 py-4">
+                <div class="flex items-center">
+                    <button class="lg:hidden mr-4 text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white" id="menu-toggle">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white" data-i18n="dashboard.title">Security Dashboard</h2>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <!-- Alert Bell -->
+                    <div class="relative">
+                        <button class="p-2 text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white relative" data-event="click:showAlerts">
+                            <i class="fas fa-bell text-xl"></i>
+                            <span class="absolute -top-1 -right-1 h-5 w-5 bg-alert-red text-white text-xs rounded-full flex items-center justify-center" data-bind="alerts.count">3</span>
+                        </button>
+                    </div>
+                    
+                    <!-- Language Toggle -->
+                    <select class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg px-3 py-1 text-sm border-0 focus:ring-2 focus:ring-primary-blue">
+                        <option value="en">English</option>
+                        <option value="hi">हिन्दी</option>
+                    </select>
+                    
+                    <!-- Theme Toggle -->
+                    <button class="p-2 text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white" id="theme-toggle">
+                        <i class="fas fa-moon dark:hidden text-xl"></i>
+                        <i class="fas fa-sun hidden dark:inline text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+        <!-- @END_COMPONENT: TopHeader -->
+
+        <!-- Dashboard Content -->
+        <!-- @COMPONENT: Dashboard [stats, camera feed, recent alerts] -->
+        <main class="p-6">
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white dark:bg-dark-secondary rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center">
+                        <div class="p-3 bg-alert-red/10 rounded-lg">
+                            <i class="fas fa-exclamation-triangle text-alert-red text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600 dark:text-gray-400" data-i18n="stats.alertsToday">Alerts Today</p>
+                            <p class="text-2xl font-bold text-gray-900 dark:text-white" data-bind="stats.alertsToday">12</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-dark-secondary rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center">
+                        <div class="p-3 bg-status-green/10 rounded-lg">
+                            <i class="fas fa-video text-status-green text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600 dark:text-gray-400" data-i18n="stats.camerasOnline">Cameras Online</p>
+                            <p class="text-2xl font-bold text-gray-900 dark:text-white" data-bind="stats.camerasOnline">1/1</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-dark-secondary rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center">
+                        <div class="p-3 bg-primary-blue/10 rounded-lg">
+                            <i class="fas fa-users text-primary-blue text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600 dark:text-gray-400" data-i18n="stats.facesInGallery">Faces in Gallery</p>
+                            <p class="text-2xl font-bold text-gray-900 dark:text-white" data-bind="stats.facesInGallery">47</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-dark-secondary rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center">
+                        <div class="p-3 bg-alert-amber/10 rounded-lg">
+                            <i class="fas fa-clock text-alert-amber text-xl"></i>
+                        </div>
+                        <div class="ml-4">
+                            <p class="text-sm text-gray-600 dark:text-gray-400" data-i18n="stats.lastAlert">Last Alert</p>
+                            <p class="text-lg font-semibold text-gray-900 dark:text-white" data-bind="stats.lastAlert">2m ago</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Camera Feed and Alerts -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Camera Feed -->
+                <div class="lg:col-span-2 bg-white dark:bg-dark-secondary rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+                    <div class="p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white" data-i18n="camera.liveFeed">Live Camera Feed</h3>
+                            <div class="flex items-center space-x-2">
+                                <div class="w-3 h-3 bg-status-green rounded-full animate-pulse"></div>
+                                <span class="text-sm text-gray-600 dark:text-gray-400" data-i18n="camera.live">LIVE</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Camera Video Area -->
+                        <div class="relative bg-gray-900 rounded-lg overflow-hidden aspect-video">
+                            <!-- @FUNCTIONALITY: This should display webcam feed using getUserMedia API with face-api.js overlay -->
+                            <video class="w-full h-full object-cover" id="cameraFeed" data-implementation="Use getUserMedia() to capture webcam feed">
+                                <!-- Camera feed will be displayed here -->
+                            </video>
+                            
+                            <!-- Face Detection Overlay -->
+                            <canvas class="absolute inset-0 w-full h-full pointer-events-none" id="faceOverlay" data-implementation="face-api.js will draw detection boxes here"></canvas>
+                            
+                            <!-- Camera Controls -->
+                            <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between">
+                                <div class="flex items-center space-x-2">
+                                    <button class="bg-black/50 text-white p-2 rounded-lg hover:bg-black/70 transition-colors" data-event="click:toggleCamera">
+                                        <i class="fas fa-video"></i>
+                                    </button>
+                                    <button class="bg-black/50 text-white p-2 rounded-lg hover:bg-black/70 transition-colors" data-event="click:captureSnapshot">
+                                        <i class="fas fa-camera"></i>
+                                    </button>
+                                </div>
+                                <div class="bg-black/50 text-white px-3 py-1 rounded-lg text-sm">
+                                    <span data-bind="camera.resolution">1280x720</span>
+                                </div>
+                            </div>
+                            
+                            <!-- Detection Status -->
+                            <div class="absolute top-4 left-4">
+                                <div class="bg-status-green/90 text-white px-3 py-1 rounded-lg text-sm flex items-center">
+                                    <i class="fas fa-search mr-2"></i>
+                                    <span data-i18n="camera.scanning">Scanning...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Camera Info -->
+                        <div class="mt-4 flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+                            <span data-i18n="camera.mainEntrance">Main Entrance Camera</span>
+                            <span data-bind="camera.lastUpdate">Last update: 2 seconds ago</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Alerts Panel -->
+                <div class="bg-white dark:bg-dark-secondary rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+                    <div class="p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white" data-i18n="alerts.recent">Recent Alerts</h3>
+                            <button class="text-primary-blue hover:text-blue-700 text-sm font-medium" data-event="click:viewAllAlerts">
+                                <span data-i18n="alerts.viewAll">View All</span>
+                            </button>
+                        </div>
+
+                        <!-- Alert List -->
+                        <!-- @MAP: recentAlerts.map(alert => ( -->
+                        <div class="space-y-4" data-mock="true">
+                            <div class="border border-alert-red/20 bg-alert-red/5 rounded-lg p-4">
+                                <div class="flex items-start space-x-3">
+                                    <div class="w-10 h-10 bg-alert-red/20 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-exclamation-triangle text-alert-red"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center justify-between">
+                                            <p class="text-sm font-medium text-gray-900 dark:text-white" data-bind="alert.thiefName">John Smith</p>
+                                            <span class="text-xs text-gray-500" data-bind="alert.timestamp">2m ago</span>
+                                        </div>
+                                        <p class="text-xs text-gray-600 dark:text-gray-400 mt-1" data-bind="alert.location">Main Entrance</p>
+                                        <div class="mt-2 flex items-center space-x-2">
+                                            <button class="text-xs bg-alert-red text-white px-2 py-1 rounded hover:bg-red-600 transition-colors" data-event="click:acknowledgeAlert">
+                                                <span data-i18n="alerts.acknowledge">Acknowledge</span>
+                                            </button>
+                                            <button class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors" data-event="click:viewDetails">
+                                                <span data-i18n="alerts.details">Details</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="border border-alert-amber/20 bg-alert-amber/5 rounded-lg p-4">
+                                <div class="flex items-start space-x-3">
+                                    <div class="w-10 h-10 bg-alert-amber/20 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-eye text-alert-amber"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center justify-between">
+                                            <p class="text-sm font-medium text-gray-900 dark:text-white" data-bind="alert.thiefName">Sarah Wilson</p>
+                                            <span class="text-xs text-gray-500" data-bind="alert.timestamp">15m ago</span>
+                                        </div>
+                                        <p class="text-xs text-gray-600 dark:text-gray-400 mt-1" data-bind="alert.location">Main Entrance</p>
+                                        <div class="mt-2 flex items-center space-x-2">
+                                            <button class="text-xs bg-alert-amber text-white px-2 py-1 rounded hover:bg-yellow-600 transition-colors" data-event="click:acknowledgeAlert">
+                                                <span data-i18n="alerts.acknowledge">Acknowledge</span>
+                                            </button>
+                                            <button class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors" data-event="click:viewDetails">
+                                                <span data-i18n="alerts.details">Details</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="border border-alert-red/20 bg-alert-red/5 rounded-lg p-4">
+                                <div class="flex items-start space-x-3">
+                                    <div class="w-10 h-10 bg-alert-red/20 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-exclamation-triangle text-alert-red"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center justify-between">
+                                            <p class="text-sm font-medium text-gray-900 dark:text-white" data-bind="alert.thiefName">Mike Rodriguez</p>
+                                            <span class="text-xs text-gray-500" data-bind="alert.timestamp">1h ago</span>
+                                        </div>
+                                        <p class="text-xs text-gray-600 dark:text-gray-400 mt-1" data-bind="alert.location">Main Entrance</p>
+                                        <div class="mt-2 flex items-center space-x-2">
+                                            <span class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 px-2 py-1 rounded">
+                                                <span data-i18n="alerts.acknowledged">Acknowledged</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Face Gallery Preview -->
+            <div class="bg-white dark:bg-dark-secondary rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white" data-i18n="gallery.title">Face Gallery</h3>
+                        <button class="bg-primary-blue text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center" data-event="click:addNewFace">
+                            <i class="fas fa-plus mr-2"></i>
+                            <span data-i18n="gallery.addNew">Add New Face</span>
+                        </button>
+                    </div>
+
+                    <!-- Search and Filter -->
+                    <div class="flex flex-col sm:flex-row gap-4 mb-6">
+                        <div class="flex-1">
+                            <div class="relative">
+                                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                <input type="text" placeholder="Search by name or tag..." class="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-blue focus:border-transparent">
+                            </div>
+                        </div>
+                        <select class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-blue">
+                            <option value="all" data-i18n="gallery.filter.all">All Categories</option>
+                            <option value="thief" data-i18n="gallery.filter.thief">Thief</option>
+                            <option value="watchlist" data-i18n="gallery.filter.watchlist">Watchlist</option>
+                        </select>
+                    </div>
+
+                    <!-- Face Grid -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4" data-mock="true">
+                        <!-- @MAP: faceGallery.map(face => ( -->
+                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600 hover:shadow-md transition-shadow cursor-pointer" data-event="click:viewFaceDetails">
+                            <!-- Profile photo placeholder for demonstration - needs image upload functionality -->
+                            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=200&h=200" alt="Face profile" class="w-full h-20 object-cover rounded-lg mb-2" data-mock-image="true" data-implementation="Use FileUpload component for face photos">
+                            <p class="text-sm font-medium text-gray-900 dark:text-white truncate" data-bind="face.name">John Smith</p>
+                            <span class="inline-block px-2 py-1 text-xs bg-alert-red text-white rounded-full mt-1" data-bind="face.tag">Thief</span>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600 hover:shadow-md transition-shadow cursor-pointer" data-event="click:viewFaceDetails">
+                            <!-- Profile photo of a woman for watchlist demonstration -->
+                            <img src="https://pixabay.com/get/gb1fdf3474118adc5b8ddd4aee76da9e0ec770aa498ae4ba2cf656b2a4d1606311c5ad1b5313441131756248372c4358c29ca029c91adeb7277fc3e9bd8e6ed5f_1280.jpg" alt="Face profile" class="w-full h-20 object-cover rounded-lg mb-2" data-mock-image="true" data-implementation="Use FileUpload component for face photos">
+                            <p class="text-sm font-medium text-gray-900 dark:text-white truncate" data-bind="face.name">Sarah Wilson</p>
+                            <span class="inline-block px-2 py-1 text-xs bg-alert-amber text-white rounded-full mt-1" data-bind="face.tag">Watchlist</span>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600 hover:shadow-md transition-shadow cursor-pointer" data-event="click:viewFaceDetails">
+                            <!-- Profile photo of another person for thief demonstration -->
+                            <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=200&h=200" alt="Face profile" class="w-full h-20 object-cover rounded-lg mb-2" data-mock-image="true" data-implementation="Use FileUpload component for face photos">
+                            <p class="text-sm font-medium text-gray-900 dark:text-white truncate" data-bind="face.name">Mike Rodriguez</p>
+                            <span class="inline-block px-2 py-1 text-xs bg-alert-red text-white rounded-full mt-1" data-bind="face.tag">Thief</span>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600 hover:shadow-md transition-shadow cursor-pointer" data-event="click:viewFaceDetails">
+                            <!-- Profile photo of woman for watchlist -->
+                            <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=200&h=200" alt="Face profile" class="w-full h-20 object-cover rounded-lg mb-2" data-mock-image="true" data-implementation="Use FileUpload component for face photos">
+                            <p class="text-sm font-medium text-gray-900 dark:text-white truncate" data-bind="face.name">Lisa Chen</p>
+                            <span class="inline-block px-2 py-1 text-xs bg-alert-amber text-white rounded-full mt-1" data-bind="face.tag">Watchlist</span>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600 hover:shadow-md transition-shadow cursor-pointer" data-event="click:viewFaceDetails">
+                            <!-- Profile photo of man for thief category -->
+                            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=200&h=200" alt="Face profile" class="w-full h-20 object-cover rounded-lg mb-2" data-mock-image="true" data-implementation="Use FileUpload component for face photos">
+                            <p class="text-sm font-medium text-gray-900 dark:text-white truncate" data-bind="face.name">David Brown</p>
+                            <span class="inline-block px-2 py-1 text-xs bg-alert-red text-white rounded-full mt-1" data-bind="face.tag">Thief</span>
+                        </div>
+
+                        <div class="bg-gray-50 dark:bg-gray-700 rounded-lg p-4 border border-gray-200 dark:border-gray-600 hover:shadow-md transition-shadow cursor-pointer" data-event="click:viewFaceDetails">
+                            <!-- Profile photo of person for watchlist -->
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=200&h=200" alt="Face profile" class="w-full h-20 object-cover rounded-lg mb-2" data-mock-image="true" data-implementation="Use FileUpload component for face photos">
+                            <p class="text-sm font-medium text-gray-900 dark:text-white truncate" data-bind="face.name">Emma Davis</p>
+                            <span class="inline-block px-2 py-1 text-xs bg-alert-amber text-white rounded-full mt-1" data-bind="face.tag">Watchlist</span>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+
+                    <!-- View All Button -->
+                    <div class="mt-6 text-center">
+                        <button class="text-primary-blue hover:text-blue-700 font-medium" data-event="click:viewAllFaces">
+                            <span data-i18n="gallery.viewAll">View All 47 Faces</span>
+                            <i class="fas fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Recognition Logs -->
+            <div class="mt-8 bg-white dark:bg-dark-secondary rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white" data-i18n="logs.recent">Recent Recognition Events</h3>
+                        <div class="flex items-center space-x-2">
+                            <button class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white p-2" data-event="click:exportLogs">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button class="bg-primary-blue text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors" data-event="click:viewAllLogs">
+                                <span data-i18n="logs.viewAll">View All Logs</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Logs Table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-gray-700 dark:text-gray-300 uppercase bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600">
+                                <tr>
+                                    <th class="px-6 py-3" data-i18n="logs.table.timestamp">Timestamp</th>
+                                    <th class="px-6 py-3" data-i18n="logs.table.person">Person</th>
+                                    <th class="px-6 py-3" data-i18n="logs.table.category">Category</th>
+                                    <th class="px-6 py-3" data-i18n="logs.table.location">Location</th>
+                                    <th class="px-6 py-3" data-i18n="logs.table.confidence">Confidence</th>
+                                    <th class="px-6 py-3" data-i18n="logs.table.actions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white dark:bg-dark-secondary divide-y divide-gray-200 dark:divide-gray-700" data-mock="true">
+                                <!-- @MAP: recognitionLogs.map(log => ( -->
+                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
+                                    <td class="px-6 py-4 whitespace-nowrap text-gray-900 dark:text-white" data-bind="log.timestamp">2023-12-20 14:23:45</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-gray-900 dark:text-white" data-bind="log.personName">John Smith</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs bg-alert-red text-white rounded-full" data-bind="log.category">Thief</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-gray-700 dark:text-gray-300" data-bind="log.location">Main Entrance</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="w-16 bg-gray-200 dark:bg-gray-700 rounded-full h-2 mr-2">
+                                                <div class="bg-status-green h-2 rounded-full" style="width: 95%"></div>
+                                            </div>
+                                            <span class="text-sm text-gray-700 dark:text-gray-300" data-bind="log.confidence">95%</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                        <button class="text-primary-blue hover:text-blue-700 mr-3" data-event="click:viewSnapshot">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-event="click:addNote">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+
+                                <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
+                                    <td class="px-6 py-4 whitespace-nowrap text-gray-900 dark:text-white" data-bind="log.timestamp">2023-12-20 14:08:12</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-gray-900 dark:text-white" data-bind="log.personName">Sarah Wilson</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs bg-alert-amber text-white rounded-full" data-bind="log.category">Watchlist</span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-gray-700 dark:text-gray-300" data-bind="log.location">Main Entrance</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="w-16 bg-gray-200 dark:bg-gray-700 rounded-full h-2 mr-2">
+                                                <div class="bg-status-green h-2 rounded-full" style="width: 87%"></div>
+                                            </div>
+                                            <span class="text-sm text-gray-700 dark:text-gray-300" data-bind="log.confidence">87%</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                        <button class="text-primary-blue hover:text-blue-700 mr-3" data-event="click:viewSnapshot">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white" data-event="click:addNote">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <!-- @END_MAP )) -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+        <!-- @END_COMPONENT: Dashboard -->
+    </div>
+
+    <!-- Alert Modal -->
+    <!-- @COMPONENT: AlertModal [real-time alert popup with sound] -->
+    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden" id="alertModal">
+        <div class="bg-white dark:bg-dark-secondary rounded-xl shadow-2xl max-w-md w-full mx-4 transform scale-95 transition-transform duration-200">
+            <div class="p-6">
+                <div class="flex items-center mb-4">
+                    <div class="w-12 h-12 bg-alert-red/20 rounded-full flex items-center justify-center animate-pulse">
+                        <i class="fas fa-exclamation-triangle text-alert-red text-xl"></i>
+                    </div>
+                    <div class="ml-4">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white" data-i18n="alert.modal.title">SECURITY ALERT</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400" data-i18n="alert.modal.subtitle">Known thief detected</p>
+                    </div>
+                </div>
+                
+                <div class="border border-alert-red/20 bg-alert-red/5 rounded-lg p-4 mb-4">
+                    <div class="flex items-center space-x-3">
+                        <!-- Alert snapshot placeholder -->
+                        <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=100&h=100" alt="Alert snapshot" class="w-16 h-16 rounded-lg object-cover" data-mock-image="true" data-implementation="Real-time camera snapshot">
+                        <div class="flex-1">
+                            <p class="font-semibold text-gray-900 dark:text-white" data-bind="alert.thiefName">John Smith</p>
+                            <p class="text-sm text-gray-600 dark:text-gray-400" data-bind="alert.tag">High-risk thief</p>
+                            <p class="text-xs text-gray-500" data-bind="alert.location">Main Entrance Camera</p>
+                            <p class="text-xs text-gray-500" data-bind="alert.timestamp">Just now</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <button class="bg-alert-red text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors flex items-center" data-event="click:acknowledgeAlert">
+                        <i class="fas fa-check mr-2"></i>
+                        <span data-i18n="alert.modal.acknowledge">Acknowledge</span>
+                    </button>
+                    <button class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors" data-event="click:dismissAlert">
+                        <span data-i18n="alert.modal.dismiss">Dismiss</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: AlertModal -->
+
+    <!-- @STATE: isMenuOpen:boolean = false -->
+    <!-- @STATE: isDarkMode:boolean = false -->
+    <!-- @STATE: currentLanguage:string = 'en' -->
+    <!-- @STATE: alerts:array = [] -->
+    <!-- @STATE: cameraStream:MediaStream = null -->
+
+    <script>
+        // TODO: Initialize face-api.js models and camera stream
+        // TODO: Implement real-time face detection and recognition
+        // TODO: Implement alert system with sound notifications
+        // TODO: Add internationalization support
+        // TODO: Implement role-based access control
+        
+        (function() {
+            // Theme toggle functionality
+            const themeToggle = document.getElementById('theme-toggle');
+            const html = document.documentElement;
+            
+            themeToggle?.addEventListener('click', () => {
+                html.classList.toggle('dark');
+                localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
+            });
+            
+            // Load saved theme
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                html.classList.add('dark');
+            }
+            
+            // Mobile menu toggle
+            const menuToggle = document.getElementById('menu-toggle');
+            const sidebar = document.getElementById('sidebar');
+            
+            menuToggle?.addEventListener('click', () => {
+                sidebar.classList.toggle('-translate-x-full');
+            });
+            
+            // Demo alert modal
+            const alertModal = document.getElementById('alertModal');
+            let alertTimeout;
+            
+            function showAlert() {
+                alertModal?.classList.remove('hidden');
+                alertModal?.querySelector('.transform')?.classList.remove('scale-95');
+                alertModal?.querySelector('.transform')?.classList.add('scale-100');
+                
+                // Auto-dismiss after 10 seconds
+                alertTimeout = setTimeout(() => {
+                    hideAlert();
+                }, 10000);
+            }
+            
+            function hideAlert() {
+                alertModal?.classList.add('hidden');
+                clearTimeout(alertTimeout);
+            }
+            
+            // Demo: Show alert every 30 seconds for demonstration
+            setInterval(showAlert, 30000);
+            
+            // Alert modal event handlers
+            alertModal?.addEventListener('click', (e) => {
+                if (e.target === alertModal) {
+                    hideAlert();
+                }
+            });
+            
+            document.querySelector('[data-event="click:acknowledgeAlert"]')?.addEventListener('click', hideAlert);
+            document.querySelector('[data-event="click:dismissAlert"]')?.addEventListener('click', hideAlert);
+            
+        })();
+    </script>
+</body>
+</html>
